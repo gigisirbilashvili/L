@@ -1,6 +1,6 @@
 # Lineate Checkout architecture
 
-Lineate runs an Angular frontend and a NestJS backend from one TypeScript repository. The current application checks backend connectivity. PostgreSQL runs in Docker Compose, and the health check works independently of it.
+Lineate runs an Angular frontend and a NestJS backend from one TypeScript repository. NestJS connects to PostgreSQL through Prisma. Angular currently displays the result of the backend health check.
 
 See the [README](README.md) for setup and the [implementation plan](IMPLEMENTATION_PLAN.md) for upcoming features.
 
@@ -45,17 +45,26 @@ Both apps use [strict TypeScript settings](tsconfig.base.json), one npm lockfile
 
 ```mermaid
 flowchart LR
-    db["db · PostgreSQL 17"] -->|"pg_isready succeeds"| backend["backend · Node.js 22"]
+    db["db · PostgreSQL 17"] -->|"pg_isready succeeds"| init["init · migrate and seed"]
+    init -->|"exits successfully"| backend["backend · Node.js 22"]
     backend -->|"GET /api/health succeeds"| frontend["frontend · Nginx"]
 ```
 
-The [Dockerfile](Dockerfile) builds the backend with TypeScript and the frontend with Angular CLI. Nginx serves the compiled frontend and falls back to `index.html` for client routes. Compose publishes only the frontend on port 4200.
+The [Dockerfile](Dockerfile) builds the backend with TypeScript and the frontend with Angular CLI. Nginx serves the compiled frontend on port 4200 and falls back to `index.html` for client routes. Compose exposes PostgreSQL to local development tools at `127.0.0.1:5433`.
 
-PostgreSQL stores its data in the `postgres-data` volume. The backend currently makes no database queries. A successful health response confirms HTTP connectivity. Compose checks PostgreSQL readiness separately.
+### Product persistence
+
+The [Prisma configuration](prisma.config.ts) points to the [product schema](apps/backend/prisma/schema.prisma), versioned migrations, and seed entry point. Installation generates the CommonJS-compatible client under `apps/backend/src/generated/prisma`. The CLI and backend share [database URL resolution](apps/backend/src/prisma/database-url.ts). Compose uses `db:5432` internally.
+
+[PrismaModule](apps/backend/src/prisma/prisma.module.ts) exports a single [PrismaService](apps/backend/src/prisma/prisma.service.ts) for feature modules to inject. It uses the PostgreSQL adapter, checks connectivity before Nest accepts requests, and disconnects on shutdown. The health route itself reports HTTP availability.
+
+PostgreSQL stores product UUIDs, names, descriptions, image paths, integer prices in cents, stock, and timestamps in the `postgres-data` volume. Database checks reject negative stock and prices. The [seed](apps/backend/prisma/products.ts) inserts six samples using fixed UUIDs and skips conflicts so restarts preserve edits.
 
 ## Verification
 
 Jest runs both applications' suites. The [frontend tests](apps/frontend/src/app/app.component.spec.ts) use Angular TestBed and a simulated HTTP backend to check success and failure states. The [backend test](apps/backend/test/health.spec.ts) uses Supertest with the same application factory as the running server to check the route, status, and response.
+
+The health test stubs the startup connection check. The Compose `test` service runs migrations and seeding against `test-db` before Jest. The [product database tests](apps/backend/test/product-database.spec.ts) run only against `test-db/lineate_test` and exercise inventory states, repeat seeding, and database constraints. This database uses a separate temporary filesystem.
 
 To check the proxy as well, start the app using either method in the [README](README.md). Open [the health endpoint](http://localhost:4200/api/health) through port 4200 and confirm the page at [the frontend root](http://localhost:4200) shows **Backend connected**.
 

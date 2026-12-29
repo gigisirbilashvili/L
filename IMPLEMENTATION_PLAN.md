@@ -1,6 +1,6 @@
 # Mini e-commerce checkout
 
-**Phase 1 · Workspace initialization**
+**Phase 2.1 · Product database foundation**
 
 The first release lets a guest browse products, manage a cart, place an order, and see a receipt. A reviewer can start the app and run the tests with Docker Compose. The release includes all mandatory requirements and five bonuses.
 
@@ -69,7 +69,7 @@ Controllers validate requests and translate outcomes into HTTP responses. The ch
 
 | Table | Stored fields | Integrity rules |
 | --- | --- | --- |
-| Product | ID, name, image URL, unit price in cents, stock | Nonnegative price and stock |
+| Product | UUID, name, description, image URL, unit price in cents, stock, creation and update times | Nonnegative price and stock |
 | Order | ID, checkout key, created time, currency, subtotal and total in cents | Unique checkout key and nonnegative amounts |
 | OrderItem | Order ID, product ID, product name and unit price at purchase, quantity | Foreign keys, unique product per order, positive quantity, nonnegative price |
 
@@ -90,7 +90,7 @@ Example order request
 {
   "checkoutKey": "8bb9253d-4027-4a46-91d3-9afd3ab2cfd4",
   "items": [
-    { "productId": "mug", "quantity": 2, "expectedUnitPriceCents": 1250 }
+    { "productId": "5e492212-9969-46e6-8bb0-dc233df4c5df", "quantity": 2, "expectedUnitPriceCents": 1250 }
   ]
 }
 ```
@@ -119,7 +119,9 @@ The receipt includes `orderId`, `createdAt`, `currency`, `items`, `subtotalCents
 | Step | Work | Exit check |
 | --- | --- | --- |
 | 1. Runnable workspace | Set up both apps and shared contracts. Configure npm scripts, Jest, linting, builds, Compose, and API routing. | Angular reaches NestJS through `/api`. Both apps build and their test runners start. |
-| 2. Catalog end to end | Add the product migration, seed, products API, catalog page, and stock states. | A fresh database shows the sample catalog. Restarting preserves manually changed stock. |
+| 2.1 Database | Add the product migration, seed, and NestJS database provider. | A fresh database contains the sample products. Restarting preserves manually changed stock. |
+| 2.2 Products API | Expose the catalog through the products module. | The HTTP response matches the shared contract and current database values. |
+| 2.3 Catalog UI | Add the catalog page, local images for the seeded paths, and stock states. | The catalog displays products and disables purchasing sold-out items. |
 | 3. Cart | Implement the store, persistence, header count, quantity controls, summary, and checkout navigation. | Add the same product twice, edit, remove, reload, and verify totals and stock limits. |
 | 4. Order creation | Add order migrations, request validation, transaction, server pricing, receipt, and checkout UI. | A multi-item purchase creates one order and the correct lines, deducts stock, and clears the cart after confirmation. |
 | 5. Failure and concurrency checks | Exercise conflicting orders, duplicate submissions, lost responses, and rollback. Complete recovery UI. | The database and shopper-facing behavior pass the cases below. |

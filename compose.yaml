@@ -2,28 +2,46 @@ x-build: &build
   context: .
   network: ${LINEATE_BUILD_NETWORK:-default}
 
+x-postgres: &postgres
+  image: postgres:17-alpine
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+    interval: 3s
+    timeout: 3s
+    retries: 15
+
+x-database: &database
+  DATABASE_URL: postgresql://lineate:lineate_local@db:5432/lineate
+
 services:
   db:
-    image: postgres:17-alpine
+    <<: *postgres
     environment:
       POSTGRES_DB: lineate
       POSTGRES_USER: lineate
       POSTGRES_PASSWORD: lineate_local
+    ports:
+      - "127.0.0.1:5433:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD", "pg_isready", "-U", "lineate", "-d", "lineate"]
-      interval: 3s
-      timeout: 3s
-      retries: 15
+
+  init:
+    build:
+      <<: *build
+      target: init
+    environment: *database
+    depends_on:
+      db:
+        condition: service_healthy
 
   backend:
     build:
       <<: *build
       target: backend
+    environment: *database
     depends_on:
-      db:
-        condition: service_healthy
+      init:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1))"]
       interval: 3s
@@ -40,11 +58,26 @@ services:
       backend:
         condition: service_healthy
 
+  test-db:
+    <<: *postgres
+    profiles: ["test"]
+    environment:
+      POSTGRES_DB: lineate_test
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: test
+    tmpfs:
+      - /var/lib/postgresql/data
+
   test:
     profiles: ["test"]
     build:
       <<: *build
       target: test
+    environment:
+      DATABASE_URL: postgresql://test:test@test-db:5432/lineate_test
+    depends_on:
+      test-db:
+        condition: service_healthy
 
 volumes:
   postgres-data:

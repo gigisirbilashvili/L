@@ -1,6 +1,6 @@
 # Lineate Checkout
 
-The first development milestone connects an Angular client to a NestJS health endpoint. Docker Compose also starts PostgreSQL for the upcoming catalog and checkout work.
+Angular displays the NestJS health check. PostgreSQL holds six sample products for the upcoming catalog. The backend verifies its Prisma connection at startup.
 
 ## Run with Docker Desktop
 
@@ -12,17 +12,19 @@ docker compose up --build
 
 Open [localhost:4200](http://localhost:4200). The page should display **Backend connected**. The [health endpoint](http://localhost:4200/api/health) should return `{"status":"ok"}`.
 
-The same commands work from Ubuntu WSL with Docker Engine and the Compose plugin. Nginx serves the Angular frontend and proxies `/api` to the NestJS backend. Only port 4200 is published.
+The same commands work from Ubuntu WSL with Docker Engine and the Compose plugin. Nginx serves the Angular frontend and proxies `/api` to NestJS. Reserve port 4200 for the frontend and loopback port 5433 for local PostgreSQL access.
+
+Compose waits for PostgreSQL, runs the `init` service to apply migrations and insert missing products, then starts the backend and frontend. An exit code of 0 for `init` means setup succeeded. Run `docker compose logs init` to inspect migration and seed results.
 
 If an Ubuntu WSL build reports `EAI_AGAIN registry.npmjs.org` and DNS works on the WSL host, set `LINEATE_BUILD_NETWORK=host` in a local `.env` file. This setting applies only to image builds. Docker Desktop uses the default build network on a fresh clone.
 
-Run the Jest suites in a separate container with
+Run all Jest suites, including migration and seed checks against a separate PostgreSQL database, with
 
 ```sh
 docker compose run --build --rm test
 ```
 
-Stop the stack with `docker compose down`. The named volume retains PostgreSQL data.
+Stop the stack and test database with `docker compose --profile test down`. The named volume retains development data. The test database uses temporary storage.
 
 ## Develop with Node.js
 
@@ -30,16 +32,24 @@ Use Node.js 22.12+ within the 22.x series or Node.js 24. Stop the Compose stack 
 
 ```sh
 npm ci
+docker compose up -d --wait db
+npm run db:init
 npm start
 ```
 
-Angular CLI serves the client on port 4200 and proxies `/api` to the NestJS server on port 3000. The health endpoint runs independently of PostgreSQL.
+Keep the Docker engine running during development. Angular CLI serves the client on port 4200 and proxies `/api` to NestJS on port 3000.
+
+The host defaults to `postgresql://lineate:lineate_local@127.0.0.1:5433/lineate`. To use another local PostgreSQL instance, set `DATABASE_URL` in the root `.env` before running database commands. Check the target before applying migrations. Compose supplies its own internal database URLs.
 
 | Command | Purpose |
 | --- | --- |
 | `npm run start:frontend` | Start the Angular dev server |
 | `npm run start:backend` | Start NestJS in watch mode |
-| `npm test` | Run Angular TestBed and Supertest suites with Jest |
+| `npm run db:generate` | Rebuild the Prisma client after schema changes. Installation runs this automatically. |
+| `npm run db:migrate` | Apply committed migrations to the configured database |
+| `npm run db:seed` | Insert missing sample products while preserving existing rows |
+| `npm run db:init` | Apply migrations and seed in sequence |
+| `npm test` | Run Angular TestBed and Supertest locally. Database tests require the Compose test service. |
 | `npm run lint` | Check TypeScript with ESLint |
 | `npm run build` | Compile both apps into `dist/apps` |
 
