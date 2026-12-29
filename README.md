@@ -43,4 +43,4 @@ Angular CLI serves the client on port 4200 and proxies `/api` to the NestJS serv
 | `npm run lint` | Check TypeScript with ESLint |
 | `npm run build` | Compile both apps into `dist/apps` |
 
-Source lives in `apps/frontend` and `apps/backend`. Both use the API types in `libs/contracts`. See the [implementation plan](IMPLEMENTATION_PLAN.md) for the remaining milestones.
+See the [architecture guide](ARCHITECTURE.md) for the project structure, request flow, and service boundaries. The [implementation plan](IMPLEMENTATION_PLAN.md) covers upcoming milestones.
