@@ -1,6 +1,6 @@
 # Lineate Checkout
 
-Angular displays the NestJS health check. PostgreSQL holds six sample products for the upcoming catalog. The backend verifies its Prisma connection at startup.
+NestJS serves a product catalog from PostgreSQL through Prisma. The Angular page currently displays the backend connection status.
 
 ## Run with Docker Desktop
 
@@ -11,6 +11,8 @@ docker compose up --build
 ```
 
 Open [localhost:4200](http://localhost:4200). The page should display **Backend connected**. The [health endpoint](http://localhost:4200/api/health) should return `{"status":"ok"}`.
+
+Open [GET /api/products](http://localhost:4200/api/products) to see the six seeded products, including sold-out items. Prices are in USD cents. Image paths are reserved for the upcoming catalog UI.
 
 The same commands work from Ubuntu WSL with Docker Engine and the Compose plugin. Nginx serves the Angular frontend and proxies `/api` to NestJS. Reserve port 4200 for the frontend and loopback port 5433 for local PostgreSQL access.
 

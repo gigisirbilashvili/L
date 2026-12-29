@@ -1,6 +1,6 @@
 # Mini e-commerce checkout
 
-**Phase 2.1 · Product database foundation**
+**Phase 2.2 · Products API**
 
 The first release lets a guest browse products, manage a cart, place an order, and see a receipt. A reviewer can start the app and run the tests with Docker Compose. The release includes all mandatory requirements and five bonuses.
 
@@ -81,7 +81,7 @@ Use relative `/api` URLs from Angular. Route them to NestJS through the web serv
 
 | Request | Result |
 | --- | --- |
-| `GET /api/products` | `200` with products in a stable order. Each has `id`, `name`, `imageUrl`, `unitPriceCents`, and `stock`. |
+| `GET /api/products` | `200` with a `CatalogProduct[]` sorted by name, then UUID. Each has `id`, `name`, `imageUrl`, `unitPriceCents`, and `stock`. |
 | `POST /api/orders` | `201` with the committed receipt. An identical retry with the same checkout key returns `200` and the original receipt. |
 
 Example order request

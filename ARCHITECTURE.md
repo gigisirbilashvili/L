@@ -1,6 +1,6 @@
 # Lineate Checkout architecture
 
-Lineate runs an Angular frontend and a NestJS backend from one TypeScript repository. NestJS connects to PostgreSQL through Prisma. Angular currently displays the result of the backend health check.
+Lineate runs an Angular frontend and a NestJS backend from one TypeScript repository. NestJS serves the product catalog from PostgreSQL through Prisma. Angular currently displays the result of the backend health check.
 
 See the [README](README.md) for setup and the [implementation plan](IMPLEMENTATION_PLAN.md) for upcoming features.
 
@@ -10,26 +10,38 @@ The browser loads Angular from port 4200 and sends requests to relative `/api` U
 
 ```mermaid
 flowchart LR
-    browser["Angular in the browser"] -->|"GET /api/health"| proxy{"Port 4200"}
+    browser["Browser"] -->|"/api/*"| proxy{"Port 4200"}
     proxy -->|"npm start"| cli["Angular CLI dev server"]
     proxy -->|"Docker Compose"| nginx["Nginx in frontend"]
     cli -->|"127.0.0.1:3000"| backend["NestJS backend"]
     nginx -->|"backend:3000"| backend
-    backend --> controller["HealthController"]
+    backend -->|"GET /api/health"| health["HealthController"]
+    backend -->|"GET /api/products"| products["ProductsController"]
+    products --> service["ProductsService"]
+    service --> prisma["PrismaService"]
+    prisma --> db[("PostgreSQL")]
 ```
+
+### Health check
 
 1. [AppComponent](apps/frontend/src/app/app.component.ts) uses Angular's `HttpClient` to request `GET /api/health` when the component starts.
 2. The [development proxy](apps/frontend/proxy.conf.json) or [Nginx](apps/frontend/nginx.conf) forwards the request with the full path.
 3. [createApp](apps/backend/src/create-app.ts) sets the global `api` prefix. [HealthController](apps/backend/src/health.controller.ts) handles `GET /health` under that prefix and returns HTTP 200 with `{"status":"ok"}`.
 4. Angular converts the response into a signal. The page displays a connecting message, then reports whether the backend is reachable.
 
+### Product catalog
+
+[ProductsModule](apps/backend/src/products/products.module.ts) imports `PrismaModule` and registers the [controller](apps/backend/src/products/products.controller.ts) and [service](apps/backend/src/products/products.service.ts). Each `GET /api/products` request reads the current catalog in one query. PostgreSQL orders rows by name and then UUID. Sold-out products remain visible with `stock: 0`.
+
+The endpoint returns HTTP 200 with a JSON array of `CatalogProduct` objects. Prisma selects only `id`, `name`, `imageUrl`, `unitPriceCents`, and `stock`. An empty catalog returns `[]`. A failed query reaches Nest's error handler.
+
 ## Code ownership
 
 | Location | Responsibility |
 | --- | --- |
 | [apps/frontend](apps/frontend) | Angular 21 standalone components, browser state, and HTTP requests. [main.ts](apps/frontend/src/main.ts) bootstraps the root component and provides the HTTP client. |
-| [apps/backend](apps/backend) | NestJS 11 application and HTTP endpoints. [AppModule](apps/backend/src/app.module.ts) registers the health controller. [main.ts](apps/backend/src/main.ts) starts the server on `PORT`, defaulting to 3000. |
-| [libs/contracts](libs/contracts/src/index.d.ts) | TypeScript declarations shared through `@lineate/contracts`. Both apps import `HealthResponse` as a type. Runtime validation belongs at the backend boundary. |
+| [apps/backend](apps/backend) | NestJS 11 application and HTTP endpoints. [AppModule](apps/backend/src/app.module.ts) registers the health controller and imports the products module. [main.ts](apps/backend/src/main.ts) starts the server on `PORT`, defaulting to 3000. |
+| [libs/contracts](libs/contracts/src/index.d.ts) | Shared `HealthResponse` and `CatalogProduct` TypeScript declarations imported through `@lineate/contracts`. Runtime validation belongs at the backend boundary. |
 
 Both apps use [strict TypeScript settings](tsconfig.base.json), one npm lockfile, and [root npm scripts](package.json). Each app can build and start independently. The apps communicate over HTTP and share types through the contracts library.
 
@@ -64,7 +76,7 @@ PostgreSQL stores product UUIDs, names, descriptions, image paths, integer price
 
 Jest runs both applications' suites. The [frontend tests](apps/frontend/src/app/app.component.spec.ts) use Angular TestBed and a simulated HTTP backend to check success and failure states. The [backend test](apps/backend/test/health.spec.ts) uses Supertest with the same application factory as the running server to check the route, status, and response.
 
-The health test stubs the startup connection check. The Compose `test` service runs migrations and seeding against `test-db` before Jest. The [product database tests](apps/backend/test/product-database.spec.ts) run only against `test-db/lineate_test` and exercise inventory states, repeat seeding, and database constraints. This database uses a separate temporary filesystem.
+The health test stubs the startup connection check. The [products service tests](apps/backend/src/products/products.service.spec.ts) mock Prisma to exercise an empty catalog and a failed query. The Compose `test` service runs migrations and seeding against `test-db` before Jest. The [product database tests](apps/backend/test/product-database.spec.ts) compare the full HTTP response to the stored catalog and exercise inventory states, repeat seeding, and database constraints. They run only against `test-db/lineate_test`, which uses a separate temporary filesystem.
 
 To check the proxy as well, start the app using either method in the [README](README.md). Open [the health endpoint](http://localhost:4200/api/health) through port 4200 and confirm the page at [the frontend root](http://localhost:4200) shows **Backend connected**.
 

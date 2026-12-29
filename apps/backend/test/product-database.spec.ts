@@ -1,4 +1,8 @@
+import type { INestApplication } from '@nestjs/common';
+import type { CatalogProduct } from '@lineate/contracts';
+import request from 'supertest';
 import { seedProducts } from '../prisma/products';
+import { createApp } from '../src/create-app';
 import { databaseUrl } from '../src/prisma/database-url';
 import { PrismaService } from '../src/prisma/prisma.service';
 
@@ -7,11 +11,28 @@ const database = new URL(databaseUrl);
 const isTestDatabase = database.hostname === 'test-db' && database.pathname === '/lineate_test';
 const describeDatabase = isTestDatabase ? describe : describe.skip;
 
-describeDatabase('Product persistence', () => {
-  const prisma = new PrismaService();
+describeDatabase('Product catalog', () => {
+  let app: INestApplication;
+  let prisma: PrismaService;
 
-  beforeAll(() => prisma.onModuleInit());
-  afterAll(() => prisma.onModuleDestroy());
+  beforeAll(async () => {
+    app = await createApp();
+    await app.init();
+    prisma = app.get(PrismaService);
+  });
+  afterAll(() => app.close());
+
+  it('GET /api/products returns the current public catalog including sold-out items', async () => {
+    const rows = await prisma.product.findMany({ orderBy: [{ name: 'asc' }, { id: 'asc' }] });
+    const expected: CatalogProduct[] = rows.map(({ id, name, imageUrl, unitPriceCents, stock }) => ({
+      id, name, imageUrl, unitPriceCents, stock,
+    }));
+
+    await request(app.getHttpServer())
+      .get('/api/products')
+      .expect('Content-Type', /json/)
+      .expect(200, expected);
+  });
 
   it('seeds available, last-unit and sold-out products', async () => {
     const products = await prisma.product.findMany();
