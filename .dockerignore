@@ -1,0 +1,8 @@
+.git
+node_modules
+.angular
+coverage
+dist
+*.log
+.env*
+*.md

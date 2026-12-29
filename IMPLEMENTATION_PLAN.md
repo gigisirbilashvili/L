@@ -1,6 +1,6 @@
 # Mini e-commerce checkout
 
-**Planning draft · Implementation has yet to begin**
+**Phase 1 · Workspace initialization**
 
 The first release lets a guest browse products, manage a cart, place an order, and see a receipt. A reviewer can start the app and run the tests with Docker Compose. The release includes all mandatory requirements and five bonuses.
 
@@ -24,17 +24,17 @@ Order statuses are the final stretch goal. The first release is ready to submit 
 
 ## Workspace and ownership
 
-Use an Nx workspace with TypeScript, Angular standalone components, the Angular esbuild-based builder, NestJS, PostgreSQL, and Prisma. Use one package lockfile. Keep the two applications independently runnable.
+Use one repository with npm scripts, TypeScript, Angular standalone components, the Angular CLI esbuild-based builder, NestJS, PostgreSQL, and Prisma. Use one package lockfile. Keep the two applications independently runnable.
 
 ```text
 apps/
-  web/src/app/
+  frontend/src/app/
     catalog/       catalog-page, product-card, catalog-api.service
     cart/          cart-page, cart-item, cart-summary, cart.store
     checkout/      checkout-page, order-confirmation, orders-api.service
     app.component
     app.routes
-  api/
+  backend/
     src/
       products/    module, controller, service
       orders/      module, controller, request DTOs, checkout service
@@ -118,7 +118,7 @@ The receipt includes `orderId`, `createdAt`, `currency`, `items`, `subtotalCents
 
 | Step | Work | Exit check |
 | --- | --- | --- |
-| 1. Runnable workspace | Generate the Nx apps and contracts library. Configure Jest, linting, builds, Compose, and API routing. | Angular reaches NestJS through `/api`. Both apps build and their test runners start. |
+| 1. Runnable workspace | Set up both apps and shared contracts. Configure npm scripts, Jest, linting, builds, Compose, and API routing. | Angular reaches NestJS through `/api`. Both apps build and their test runners start. |
 | 2. Catalog end to end | Add the product migration, seed, products API, catalog page, and stock states. | A fresh database shows the sample catalog. Restarting preserves manually changed stock. |
 | 3. Cart | Implement the store, persistence, header count, quantity controls, summary, and checkout navigation. | Add the same product twice, edit, remove, reload, and verify totals and stock limits. |
 | 4. Order creation | Add order migrations, request validation, transaction, server pricing, receipt, and checkout UI. | A multi-item purchase creates one order and the correct lines, deducts stock, and clears the cart after confirmation. |
@@ -151,7 +151,7 @@ docker compose run --build --rm test
 docker compose down
 ```
 
-- `db` uses a named volume and a health check. A one-shot `init` service waits for it, applies migrations, and seeds missing products. Start `api` after initialization succeeds. Serve Angular through `web` on `http://localhost:4200`.
+- `db` uses a named volume and a health check. A one-shot `init` service waits for it, applies migrations, and seeds missing products. Start `backend` after initialization succeeds. Serve Angular through `frontend` on `http://localhost:4200`.
 - The test service starts its own `test-db` dependency, applies migrations, loads fixtures, and runs the suite. Keep test services out of normal startup. Target only the test database during fixture resets.
 - Document prerequisites, configuration defaults, app URL, test commands, migration and seed behavior, architecture decisions, and troubleshooting in the README.
 - Walk through a successful checkout in a browser. Then use two separate browser sessions to buy the last unit. Confirm the second shopper sees a recoverable conflict. Check keyboard use and a narrow viewport.
