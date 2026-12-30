@@ -1,0 +1,30 @@
+@let item = product();
+@let atLimit = quantity() >= item.stock;
+<article>
+  <div class="photo">
+    <img [src]="item.imageUrl" [alt]="item.name" width="960" height="960">
+    <span class="stock" [class.low]="item.stock <= 3" [class.sold]="item.stock === 0">
+      @if (item.stock === 0) {
+        Sold out
+      } @else if (item.stock <= 3) {
+        Only {{ item.stock }} left
+      } @else {
+        {{ item.stock }} in stock
+      }
+    </span>
+  </div>
+  <div class="details">
+    <div>
+      <h2>{{ item.name }}</h2>
+      <p>{{ item.unitPriceCents / 100 | currency:'USD' }}</p>
+    </div>
+    <button type="button" [disabled]="atLimit" (click)="add.emit()"
+      [attr.aria-label]="(atLimit && item.stock ? 'Limit reached for ' : 'Add to cart, ') + item.name">
+      @if (atLimit && item.stock) {
+        Limit reached
+      } @else {
+        <span aria-hidden="true">+</span> Add to cart
+      }
+    </button>
+  </div>
+</article>

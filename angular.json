@@ -15,6 +15,7 @@
             "outputPath": "dist/apps/frontend",
             "browser": "apps/frontend/src/main.ts",
             "index": "apps/frontend/src/index.html",
+            "assets": [{ "glob": "**/*", "input": "apps/frontend/public" }],
             "styles": ["apps/frontend/src/styles.css"],
             "tsConfig": "apps/frontend/tsconfig.json"
           },

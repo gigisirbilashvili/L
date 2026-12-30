@@ -1,0 +1,35 @@
+@let state = catalog();
+<div class="heading">
+  <h1>Everyday essentials</h1>
+  @if (state.status === 'ready' && state.products.length) {
+    <label>
+      <input type="checkbox" role="switch" [checked]="inStockOnly()"
+        (change)="inStockOnly.set($event.target.checked)">
+      In stock only
+    </label>
+  }
+</div>
+
+@switch (state.status) {
+  @case ('loading') {
+    <p class="message" role="status">Loading products…</p>
+  }
+  @case ('error') {
+    <div class="message" role="alert">
+      <p>We couldn’t load the catalog.</p>
+      <button type="button" (click)="load()">Try again</button>
+    </div>
+  }
+  @case ('ready') {
+    <div class="grid">
+      @for (product of visibleProducts(); track product.id) {
+        <app-product-card [product]="product" [quantity]="cart.quantity(product.id)"
+          (add)="cart.add(product)" />
+      } @empty {
+        <p class="message" role="status">
+          {{ inStockOnly() ? 'All products are sold out.' : 'No products available yet.' }}
+        </p>
+      }
+    </div>
+  }
+}

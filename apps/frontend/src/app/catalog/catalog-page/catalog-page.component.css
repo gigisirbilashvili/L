@@ -1,0 +1,76 @@
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem 1rem;
+  margin-bottom: clamp(1rem, 2.8vw, 2rem);
+}
+
+h1 {
+  font: 400 clamp(2.1rem, 4.5vw, 3.65rem)/1.1 Georgia, serif;
+  letter-spacing: -.055em;
+}
+
+label {
+  display: flex;
+  gap: .65rem;
+  align-items: center;
+  min-height: 44px;
+  font-size: .92rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+input {
+  appearance: none;
+  cursor: pointer;
+  margin: 0;
+  padding: 3px;
+  width: 38px;
+  border-radius: 12px;
+  background: #a1a79f;
+}
+
+input::before {
+  content: "";
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: white;
+}
+
+input:checked {
+  background: var(--pine);
+}
+
+input:checked::before {
+  margin-left: auto;
+}
+
+.grid {
+  display: grid;
+  gap: 2.5rem clamp(1rem, 2vw, 1.75rem);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.message {
+  grid-column: 1 / -1;
+  padding: 4rem 1rem;
+  text-align: center;
+  background: #f6f5ef;
+  border-radius: 1rem;
+}
+
+.message button {
+  margin-top: 1rem;
+}
+
+@media (max-width: 65rem) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 41rem) {
+  .grid { grid-template-columns: 1fr; row-gap: 2rem; }
+}

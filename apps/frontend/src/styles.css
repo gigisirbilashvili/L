@@ -1,12 +1,47 @@
-body {
-  margin: 0;
-  font-family: system-ui, sans-serif;
-  color: #192e2d;
-  background: #f5f7f6;
+:root {
+  --ink: #202b25;
+  --pine: #194c39;
+  --paper: #fffefa;
+  --line: #e5e6de;
+  --muted: #555e57;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
 }
 
-main {
-  max-width: 60rem;
-  margin: 10vh auto;
-  padding: 1.5rem;
+* {
+  box-sizing: border-box;
+}
+
+body, h1, h2, p {
+  margin: 0;
+}
+
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  border: 0;
+  padding: .72rem 1.15rem;
+  border-radius: 2rem;
+  background: var(--pine);
+  color: white;
+  font: 600 .9rem/1.25 "Segoe UI", system-ui, sans-serif;
+  cursor: pointer;
+}
+
+button:enabled:hover {
+  background: #0e3326;
+}
+
+button:disabled {
+  background: #edeee9;
+  color: #646860;
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 3px solid #966327;
+  outline-offset: 4px;
 }

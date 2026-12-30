@@ -1,0 +1,83 @@
+.photo {
+  position: relative;
+  border-radius: 1rem;
+  overflow: hidden;
+  background: #efe6d9;
+}
+
+img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.1;
+  object-fit: cover;
+}
+
+.stock {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  display: flex;
+  align-items: center;
+  gap: .42rem;
+  padding: .42rem .72rem;
+  background: var(--paper);
+  border-radius: 2rem;
+  font-size: .78rem;
+  font-weight: 600;
+}
+
+.stock::before {
+  content: "";
+  width: .45rem;
+  height: .45rem;
+  border-radius: 50%;
+  background: #397754;
+}
+
+.low::before {
+  background: #bf691c;
+}
+
+.sold {
+  color: white;
+  background: #3f423d;
+}
+
+.sold::before {
+  display: none;
+}
+
+.details {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem;
+  margin-top: 1rem;
+}
+
+h2 {
+  font-size: clamp(1rem, 1.45vw, 1.18rem);
+  font-weight: 600;
+  letter-spacing: -.025em;
+  overflow-wrap: anywhere;
+}
+
+p {
+  margin-top: .28rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+button {
+  flex-shrink: 0;
+  padding-inline: .95rem;
+}
+
+button span {
+  font: 1.3rem/.8 Arial, sans-serif;
+}
+
+@media (max-width: 23rem) {
+  .details { flex-wrap: wrap; }
+}

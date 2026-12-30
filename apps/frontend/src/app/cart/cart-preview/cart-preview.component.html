@@ -1,0 +1,24 @@
+<button class="open-cart" type="button" aria-haspopup="dialog" (click)="preview.showModal()">
+  <span class="bag" aria-hidden="true"></span>
+  Cart <span class="count" aria-live="polite" aria-atomic="true">{{ cart.count() }}</span>
+</button>
+<dialog #preview aria-labelledby="cart-title">
+  <header>
+    <h2 id="cart-title">Your cart</h2>
+    <button type="button" (click)="preview.close()" aria-label="Close cart">×</button>
+  </header>
+  @for (line of cart.lines(); track line.product.id) {
+    <div class="line">
+      <img [src]="line.product.imageUrl" alt="" width="60" height="60">
+      <div>
+        <strong>{{ line.product.name }}</strong>
+        <p>{{ line.quantity }} × {{ line.product.unitPriceCents / 100 | currency:'USD' }}</p>
+      </div>
+      <button type="button" [attr.aria-label]="'Remove ' + line.product.name"
+        (click)="cart.remove(line.product.id)">Remove</button>
+    </div>
+  } @empty {
+    <p role="status">Your cart is empty.</p>
+  }
+  <button class="continue" type="button" (click)="preview.close()">Continue shopping</button>
+</dialog>

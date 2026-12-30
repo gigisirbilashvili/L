@@ -1,6 +1,6 @@
 # Lineate Checkout architecture
 
-Lineate runs an Angular frontend and a NestJS backend from one TypeScript repository. NestJS serves the product catalog from PostgreSQL through Prisma. Angular currently displays the result of the backend health check.
+Lineate runs an Angular frontend and a NestJS backend from one TypeScript repository. Angular displays the catalog from PostgreSQL through NestJS and Prisma. Shoppers can filter by availability and review their selections in a cart dialog.
 
 See the [README](README.md) for setup and the [implementation plan](IMPLEMENTATION_PLAN.md) for upcoming features.
 
@@ -10,24 +10,27 @@ The browser loads Angular from port 4200 and sends requests to relative `/api` U
 
 ```mermaid
 flowchart LR
-    browser["Browser"] -->|"/api/*"| proxy{"Port 4200"}
+    browser["CatalogPageComponent"] --> client["CatalogApiService"]
+    client -->|"GET /api/products"| proxy{"Port 4200"}
+    browser -->|Add| cart["CartStore"]
+    cart --> preview["CartPreviewComponent"]
     proxy -->|"npm start"| cli["Angular CLI dev server"]
     proxy -->|"Docker Compose"| nginx["Nginx in frontend"]
     cli -->|"127.0.0.1:3000"| backend["NestJS backend"]
     nginx -->|"backend:3000"| backend
-    backend -->|"GET /api/health"| health["HealthController"]
     backend -->|"GET /api/products"| products["ProductsController"]
     products --> service["ProductsService"]
     service --> prisma["PrismaService"]
     prisma --> db[("PostgreSQL")]
 ```
 
-### Health check
+### Angular catalog and cart preview
 
-1. [AppComponent](apps/frontend/src/app/app.component.ts) uses Angular's `HttpClient` to request `GET /api/health` when the component starts.
-2. The [development proxy](apps/frontend/proxy.conf.json) or [Nginx](apps/frontend/nginx.conf) forwards the request with the full path.
-3. [createApp](apps/backend/src/create-app.ts) sets the global `api` prefix. [HealthController](apps/backend/src/health.controller.ts) handles `GET /health` under that prefix and returns HTTP 200 with `{"status":"ok"}`.
-4. Angular converts the response into a signal. The page displays a connecting message, then reports whether the backend is reachable.
+[AppComponent](apps/frontend/src/app/app.component.ts) hosts the header and [catalog page](apps/frontend/src/app/catalog/catalog-page/catalog-page.component.ts). The page requests products through [CatalogApiService](apps/frontend/src/app/catalog/catalog-api.service.ts). The [development proxy](apps/frontend/proxy.conf.json) or [Nginx](apps/frontend/nginx.conf) forwards the full path to NestJS. [createApp](apps/backend/src/create-app.ts) sets the global `api` prefix.
+
+The page owns loading, retry, and empty states. A computed signal filters the loaded list by stock. Each [product card](apps/frontend/src/app/catalog/product-card/product-card.component.ts) receives a product and its cart quantity, formats cents as USD, and emits Add. Angular copies [the local images](apps/frontend/public/images/products) to the paths used by the seed.
+
+The page calls [CartStore](apps/frontend/src/app/cart/cart.store.ts), which merges repeated additions by UUID and caps quantities at the fetched stock. The [cart preview](apps/frontend/src/app/cart/cart-preview/cart-preview.component.ts) reads the same signals and allows line removal. Reloading clears the in-memory selection. Adding items leaves database inventory available to other shoppers.
 
 ### Product catalog
 
@@ -78,7 +81,7 @@ Jest runs both applications' suites. The [frontend tests](apps/frontend/src/app/
 
 The health test stubs the startup connection check. The [products service tests](apps/backend/src/products/products.service.spec.ts) mock Prisma to exercise an empty catalog and a failed query. The Compose `test` service runs migrations and seeding against `test-db` before Jest. The [product database tests](apps/backend/test/product-database.spec.ts) compare the full HTTP response to the stored catalog and exercise inventory states, repeat seeding, and database constraints. They run only against `test-db/lineate_test`, which uses a separate temporary filesystem.
 
-To check the proxy as well, start the app using either method in the [README](README.md). Open [the health endpoint](http://localhost:4200/api/health) through port 4200 and confirm the page at [the frontend root](http://localhost:4200) shows **Backend connected**.
+The [card tests](apps/frontend/src/app/catalog/product-card/product-card.component.spec.ts) cover pricing, stock, and Add events. Follow the [README walkthrough](README.md) to check the catalog through the proxy. The [health endpoint](http://localhost:4200/api/health) remains available for connectivity checks.
 
 ## Keeping this document current
 

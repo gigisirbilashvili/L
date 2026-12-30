@@ -1,6 +1,6 @@
 # Lineate Checkout
 
-NestJS serves a product catalog from PostgreSQL through Prisma. The Angular page currently displays the backend connection status.
+Angular displays the product catalog served by NestJS from PostgreSQL through Prisma.
 
 ## Run with Docker Desktop
 
@@ -10,9 +10,9 @@ Start Docker Desktop with Linux containers enabled. From the repository root, ru
 docker compose up --build
 ```
 
-Open [localhost:4200](http://localhost:4200). The page should display **Backend connected**. The [health endpoint](http://localhost:4200/api/health) should return `{"status":"ok"}`.
+Open [localhost:4200](http://localhost:4200). Turn on **In stock only** to hide the sold-out Canvas Tote. Add the last Oak Desk Tray and check that its button reads **Limit reached**. Open **Cart** and remove the tray to make it available again. Refreshing the page clears the current in-memory cart.
 
-Open [GET /api/products](http://localhost:4200/api/products) to see the six seeded products, including sold-out items. Prices are in USD cents. Image paths are reserved for the upcoming catalog UI.
+Open [GET /api/products](http://localhost:4200/api/products) to see the six seeded products. The API returns prices in USD cents. Angular formats them as dollars and serves the photos from [the product images folder](apps/frontend/public/images/products).
 
 The same commands work from Ubuntu WSL with Docker Engine and the Compose plugin. Nginx serves the Angular frontend and proxies `/api` to NestJS. Reserve port 4200 for the frontend and loopback port 5433 for local PostgreSQL access.
 

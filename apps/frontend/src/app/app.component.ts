@@ -1,24 +1,22 @@
-import { HttpClient } from '@angular/common/http';
-import { Component, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import type { HealthResponse } from '@lineate/contracts';
-import { catchError, map, of } from 'rxjs';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { CartPreviewComponent } from './cart/cart-preview/cart-preview.component';
+import { CatalogPageComponent } from './catalog/catalog-page/catalog-page.component';
 
 @Component({
   selector: 'app-root',
+  imports: [CartPreviewComponent, CatalogPageComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './app.component.css',
   template: `
-    <main>
-      <h1>Lineate Checkout</h1>
-      <p role="status">{{ backendStatus() }}</p>
+    <header>
+      <div class="container">
+        <span class="brand"><span class="mark" aria-hidden="true"></span>Lineate</span>
+        <app-cart-preview />
+      </div>
+    </header>
+    <main class="container">
+      <app-catalog-page />
     </main>
   `,
 })
-export class AppComponent {
-  readonly backendStatus = toSignal(
-    inject(HttpClient).get<HealthResponse>('/api/health').pipe(
-      map(({ status }) => status === 'ok' ? 'Backend connected' : 'Backend unavailable'),
-      catchError(() => of('Backend unavailable')),
-    ),
-    { initialValue: 'Connecting to backend…' },
-  );
-}
+export class AppComponent {}

@@ -1,0 +1,37 @@
+.container {
+  width: min(90%, 73rem);
+  margin-inline: auto;
+}
+
+header {
+  border-bottom: 1px solid var(--line);
+}
+
+header .container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-block: 1.25rem;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: .8rem;
+  color: var(--pine);
+  font: bold 2rem/1 Georgia, serif;
+  letter-spacing: -.06em;
+}
+
+.mark {
+  width: 6px;
+  height: 26px;
+  margin-inline: 11px;
+  background: currentColor;
+  box-shadow: -9px 0, 9px 0;
+  transform: skew(-20deg);
+}
+
+main {
+  padding-block: clamp(2rem, 4vw, 3.5rem) 4rem;
+}
