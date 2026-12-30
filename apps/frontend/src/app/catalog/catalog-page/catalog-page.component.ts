@@ -36,7 +36,10 @@ export class CatalogPageComponent {
   load() {
     this.catalog.set({ status: 'loading' });
     this.api.getProducts().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: products => this.catalog.set({ status: 'ready', products }),
+      next: products => {
+        this.cart.refresh(products);
+        this.catalog.set({ status: 'ready', products });
+      },
       error: () => this.catalog.set({ status: 'error' }),
     });
   }

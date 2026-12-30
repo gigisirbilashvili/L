@@ -1,0 +1,34 @@
+<a [routerLink]="review ? '/cart' : '/'">← {{ review ? 'Edit cart' : 'Continue shopping' }}</a>
+<h1>{{ review ? 'Review your order' : 'Your cart' }}</h1>
+@if (!cart.count()) {
+  <p role="status">Your cart is empty.</p>
+  @if (review) { <a routerLink="/">Browse products</a> }
+} @else if (status() === 'loading') {
+  <p role="status">Checking prices and stock…</p>
+} @else if (status() === 'error') {
+  <div role="alert">
+    <p>We couldn’t check prices and stock. Your cart is still here.</p>
+    <button type="button" (click)="refresh()">Try again</button>
+  </div>
+} @else {
+  <div class="layout">
+    <section aria-label="Cart items">
+      @for (line of cart.lines(); track line.productId) {
+        <app-cart-item [line]="line" [review]="review"
+          (quantityChange)="cart.setQuantity(line.productId, $event)"
+          (remove)="cart.remove(line.productId)"
+          (acceptPrice)="cart.acceptPrice(line.productId)" />
+      }
+    </section>
+    <aside>
+      <app-cart-summary [count]="cart.count()" [subtotalCents]="cart.subtotalCents()"
+        [totalCents]="cart.totalCents()" [ready]="cart.ready()" />
+      @if (!cart.ready()) {
+        <p role="alert">Review the highlighted items to see your total.</p>
+      }
+      @if (!review && cart.ready()) {
+        <a class="checkout" routerLink="/checkout">Continue to checkout →</a>
+      }
+    </aside>
+  </div>
+}

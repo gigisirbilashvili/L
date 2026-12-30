@@ -2,6 +2,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import type { CatalogProduct } from '@lineate/contracts';
+import { provideRouter, Router } from '@angular/router';
+import { routes } from './app.routes';
 import { AppComponent } from './app.component';
 
 const pen: CatalogProduct = {
@@ -11,15 +13,18 @@ const mug = { ...pen, id: 'mug', name: 'Mug', stock: 1 };
 
 describe('AppComponent', () => {
   beforeEach(() => {
+    localStorage.clear();
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter(routes)],
     });
   });
 
   afterEach(() => TestBed.inject(HttpTestingController).verify());
 
-  function openCatalog() {
+  async function openCatalog() {
     const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+    await TestBed.inject(Router).navigateByUrl('/');
     fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;
     const request = TestBed.inject(HttpTestingController).expectOne({
@@ -28,8 +33,8 @@ describe('AppComponent', () => {
     return { fixture, root, request };
   }
 
-  it('loads the catalog and lets the shopper hide sold-out items', () => {
-    const { fixture, root, request } = openCatalog();
+  it('loads the catalog and lets the shopper hide sold-out items', async () => {
+    const { fixture, root, request } = await openCatalog();
     expect(root.textContent).toContain('Loading products');
     request.flush([pen, { ...mug, stock: 0 }]);
     fixture.detectChanges();
@@ -41,8 +46,8 @@ describe('AppComponent', () => {
     expect(root.textContent).toContain(pen.name);
   });
 
-  it('retries a failed request and distinguishes an empty result', () => {
-    const { fixture, root, request } = openCatalog();
+  it('retries a failed request and distinguishes an empty result', async () => {
+    const { fixture, root, request } = await openCatalog();
     request.flush(null, { status: 503, statusText: 'Service Unavailable' });
     fixture.detectChanges();
     root.querySelector<HTMLButtonElement>('[role="alert"] button')!.click();
@@ -51,8 +56,44 @@ describe('AppComponent', () => {
     expect(root.textContent).toContain('No products available');
   });
 
-  it('merges additions, limits stock and removes only the selected product', () => {
-    const { fixture, root, request } = openCatalog();
+  it('recovers a saved cart after a failed refresh and handles a price change at checkout', async () => {
+    localStorage.setItem('lineate.cart.v1', JSON.stringify([
+      { productId: pen.id, quantity: 2, expectedUnitPriceCents: pen.unitPriceCents },
+    ]));
+    const fixture = TestBed.createComponent(AppComponent);
+    const root: HTMLElement = fixture.nativeElement;
+    const http = TestBed.inject(HttpTestingController);
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/cart');
+    fixture.detectChanges();
+    http.expectOne('/api/products').flush(null, { status: 503, statusText: 'Unavailable' });
+    fixture.detectChanges();
+    root.querySelector<HTMLButtonElement>('[role="alert"] button')!.click();
+    http.expectOne('/api/products').flush([pen]);
+    fixture.detectChanges();
+    expect(root.textContent).toContain('$17.90');
+    await router.navigateByUrl('/checkout');
+    fixture.detectChanges();
+    const updated = { ...pen, unitPriceCents: 1000 };
+    http.expectOne('/api/products').flush([updated]);
+    fixture.detectChanges();
+    expect(root.textContent).toContain('Price changed');
+    expect(root.querySelector('aside')?.textContent).toContain('—');
+    await router.navigateByUrl('/cart');
+    fixture.detectChanges();
+    http.expectOne('/api/products').flush([updated]);
+    fixture.detectChanges();
+    root.querySelector<HTMLButtonElement>('.info button')!.click();
+    fixture.detectChanges();
+    expect(root.querySelector('aside')?.textContent).toContain('$20.00');
+    root.querySelector<HTMLButtonElement>('.remove')!.click();
+    fixture.detectChanges();
+    expect(root.textContent).toContain('Your cart is empty');
+    expect(root.querySelector('.checkout')).toBeNull();
+  });
+
+  it('merges additions, limits stock and removes only the selected product', async () => {
+    const { fixture, root, request } = await openCatalog();
     request.flush([pen, mug]);
     fixture.detectChanges();
     const [addPen, addMug] = root.querySelectorAll<HTMLButtonElement>('article button');
@@ -63,11 +104,25 @@ describe('AppComponent', () => {
     fixture.detectChanges();
     expect(addMug.disabled).toBe(true);
     expect(root.querySelector('.count')?.textContent).toBe('3');
-    expect(root.querySelectorAll('dialog .line')).toHaveLength(2);
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/cart');
+    TestBed.inject(HttpTestingController).expectOne('/api/products').flush([pen, mug]);
+    fixture.detectChanges();
+    expect(root.querySelectorAll('app-cart-item')).toHaveLength(2);
+    expect(root.querySelector('aside')?.textContent).toContain('$26.85');
     root.querySelector<HTMLButtonElement>('[aria-label="Remove Mug"]')!.click();
     fixture.detectChanges();
-    expect(addMug.disabled).toBe(false);
+
     expect(root.querySelector('.count')?.textContent).toBe('2');
-    expect(root.querySelector('dialog')?.textContent).toContain(pen.name);
+    expect(root.textContent).toContain(pen.name);
+    root.querySelector<HTMLButtonElement>('[aria-label="Decrease quantity of Brass Pen"]')!.click();
+    fixture.detectChanges();
+    expect(root.querySelector('aside')?.textContent).toContain('$8.95');
+    root.querySelector<HTMLAnchorElement>('.checkout')!.click();
+    await fixture.whenStable();
+    TestBed.inject(HttpTestingController).expectOne('/api/products').flush([pen]);
+    fixture.detectChanges();
+    expect(root.textContent).toContain('Review your order');
+    expect(root.querySelector('aside')?.textContent).toContain('$8.95');
   });
 });

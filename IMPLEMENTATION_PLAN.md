@@ -1,6 +1,6 @@
 # Mini e-commerce checkout
 
-**Phase 2.3 · Catalog UI**
+**Phase 3 · Cart and checkout review**
 
 The first release lets a guest browse products, manage a cart, place an order, and see a receipt. A reviewer can start the app and run the tests with Docker Compose. The release includes all mandatory requirements and five bonuses.
 
@@ -122,7 +122,7 @@ The receipt includes `orderId`, `createdAt`, `currency`, `items`, `subtotalCents
 | 2.1 Database | Add the product migration, seed, and NestJS database provider. | A fresh database contains the sample products. Restarting preserves manually changed stock. |
 | 2.2 Products API | Expose the catalog through the products module. | The HTTP response matches the shared contract and current database values. |
 | 2.3 Catalog UI | Add the catalog page, local images for the seeded paths, and stock states. | The catalog displays products and disables purchasing sold-out items. |
-| 3. Cart | Extend the in-memory cart with persistence, quantity controls, a summary, and checkout navigation. | Add the same product twice, edit, remove, reload, and verify totals and stock limits. |
+| 3. Cart | Persist cart lines, edit quantities, calculate totals and navigate to checkout review. | Add the same product twice, edit, remove, reload, and verify totals and stock limits. |
 | 4. Order creation | Add order migrations, request validation, transaction, server pricing, receipt, and checkout UI. | A multi-item purchase creates one order and the correct lines, deducts stock, and clears the cart after confirmation. |
 | 5. Failure and concurrency checks | Exercise conflicting orders, duplicate submissions, lost responses, and rollback. Complete recovery UI. | The database and shopper-facing behavior pass the cases below. |
 | 6. Submission | Run the full suite, production builds, lint, clean setup, and manual walkthrough. Finish the README. | A reviewer can clone, run, test, and verify the app using the documented commands. |

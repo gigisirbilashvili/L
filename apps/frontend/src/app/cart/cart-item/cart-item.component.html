@@ -1,0 +1,42 @@
+@let item = line();
+@let product = item.product;
+@let name = product?.name ?? 'Unavailable product';
+<article>
+  @if (product) {
+    <img [src]="product.imageUrl" alt="" width="100" height="100">
+  }
+  <div class="info">
+    <h2>{{ name }}</h2>
+    @if (product) {
+      <p>{{ product.unitPriceCents / 100 | currency:'USD' }} each</p>
+    }
+    @if (!product || !product.stock) {
+      <p class="notice">{{ product ? 'Sold out' : 'No longer available' }} · Remove to continue.</p>
+    } @else if (!item.available) {
+      <p class="notice">Only {{ product.stock }} left. You requested {{ item.quantity }}.</p>
+      @if (!review()) {
+        <button (click)="quantityChange.emit(product.stock)">Use {{ product.stock }}</button>
+      }
+    } @else if (item.priceChanged) {
+      <p class="notice">Price changed from {{ item.expectedUnitPriceCents / 100 | currency:'USD' }}.</p>
+      @if (!review()) {
+        <button (click)="acceptPrice.emit()">Accept new price</button>
+      }
+    }
+    @if (!review()) {
+      <button class="remove" [attr.aria-label]="'Remove ' + name" (click)="remove.emit()">Remove</button>
+    }
+  </div>
+  @if (review() || !product || !item.available) {
+    <span>Qty {{ item.quantity }}</span>
+  } @else {
+    <div class="quantity">
+      <button [disabled]="item.quantity <= 1" [attr.aria-label]="'Decrease quantity of ' + name"
+        (click)="quantityChange.emit(item.quantity - 1)">−</button>
+      <span>{{ item.quantity }}</span>
+      <button [disabled]="item.quantity >= product.stock" [attr.aria-label]="'Increase quantity of ' + name"
+        (click)="quantityChange.emit(item.quantity + 1)">+</button>
+    </div>
+  }
+  <strong aria-live="polite">{{ item.available ? (item.lineTotalCents / 100 | currency:'USD') : '—' }}</strong>
+</article>

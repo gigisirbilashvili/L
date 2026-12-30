@@ -1,6 +1,6 @@
 # Lineate Checkout architecture
 
-Lineate runs an Angular frontend and a NestJS backend from one TypeScript repository. Angular displays the catalog from PostgreSQL through NestJS and Prisma. Shoppers can filter by availability and review their selections in a cart dialog.
+Lineate runs an Angular frontend and a NestJS backend from one TypeScript repository. Angular displays the catalog from PostgreSQL through NestJS and Prisma. Shoppers can filter by availability, edit a persistent guest cart and review the order.
 
 See the [README](README.md) for setup and the [implementation plan](IMPLEMENTATION_PLAN.md) for upcoming features.
 
@@ -13,7 +13,9 @@ flowchart LR
     browser["CatalogPageComponent"] --> client["CatalogApiService"]
     client -->|"GET /api/products"| proxy{"Port 4200"}
     browser -->|Add| cart["CartStore"]
-    cart --> preview["CartPreviewComponent"]
+    cart <-->|Saved selections| storage["localStorage"]
+    cart --> page["CartPageComponent · cart and checkout"]
+    page -->|Refresh| client
     proxy -->|"npm start"| cli["Angular CLI dev server"]
     proxy -->|"Docker Compose"| nginx["Nginx in frontend"]
     cli -->|"127.0.0.1:3000"| backend["NestJS backend"]
@@ -24,13 +26,17 @@ flowchart LR
     prisma --> db[("PostgreSQL")]
 ```
 
-### Angular catalog and cart preview
+### Angular catalog and cart
 
 [AppComponent](apps/frontend/src/app/app.component.ts) hosts the header and [catalog page](apps/frontend/src/app/catalog/catalog-page/catalog-page.component.ts). The page requests products through [CatalogApiService](apps/frontend/src/app/catalog/catalog-api.service.ts). The [development proxy](apps/frontend/proxy.conf.json) or [Nginx](apps/frontend/nginx.conf) forwards the full path to NestJS. [createApp](apps/backend/src/create-app.ts) sets the global `api` prefix.
 
 The page owns loading, retry, and empty states. A computed signal filters the loaded list by stock. Each [product card](apps/frontend/src/app/catalog/product-card/product-card.component.ts) receives a product and its cart quantity, formats cents as USD, and emits Add. Angular copies [the local images](apps/frontend/public/images/products) to the paths used by the seed.
 
-The page calls [CartStore](apps/frontend/src/app/cart/cart.store.ts), which merges repeated additions by UUID and caps quantities at the fetched stock. The [cart preview](apps/frontend/src/app/cart/cart-preview/cart-preview.component.ts) reads the same signals and allows line removal. Reloading clears the in-memory selection. Adding items leaves database inventory available to other shoppers.
+The [routes](apps/frontend/src/app/app.routes.ts) map `/` to the catalog, `/cart` to the editable [cart page](apps/frontend/src/app/cart/cart-page/cart-page.component.ts) and `/checkout` to its read-only review mode. Both cart views reload products on entry when the cart has items. A failed request offers a retry while retaining the selection.
+
+[CartStore](apps/frontend/src/app/cart/cart.store.ts) persists product IDs, quantities and reviewed unit prices in `lineate.cart.v1` in local storage. It validates restored lines, merges additions by UUID and limits edits to available stock. If saving fails, the header warns the shopper and edits continue in memory. Inventory stays available until purchase.
+
+The [cart item](apps/frontend/src/app/cart/cart-item/cart-item.component.ts) emits quantity, removal and price acceptance events. Missing or sold-out items require removal. A shortage requires reducing the quantity or removing the item. The [summary](apps/frontend/src/app/cart/cart-summary/cart-summary.component.ts) displays USD amounts computed in cents once all conflicts are resolved. The total equals the subtotal. The review screen links back to the cart for edits.
 
 ### Product catalog
 
