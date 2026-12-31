@@ -1,5 +1,6 @@
 # Lineate Checkout
 I can explain every decision and even how V8 works under the hood
+##
 Angular displays the product catalog served by NestJS from PostgreSQL through Prisma.
 
 ## Run with Docker Desktop
