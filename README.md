@@ -58,3 +58,24 @@ The host defaults to `postgresql://lineate:lineate_local@127.0.0.1:5433/lineate`
 | `npm run build` | Compile both apps into `dist/apps` |
 
 See the [architecture guide](ARCHITECTURE.md) for the project structure, request flow, and service boundaries. The [implementation plan](IMPLEMENTATION_PLAN.md) covers upcoming milestones.
+
+## Verify order recovery
+
+Use the same cart in a single browser tab. If confirmation is interrupted, open checkout and select **Retry order**. The browser resends the original request. The service returns the stored receipt for an already completed purchase. Browser storage must be writable to start a purchase.
+
+The Compose test command above runs the [checkout integration tests](apps/backend/test/orders.spec.ts) on a temporary database. One test deliberately raises an inventory error to verify transaction rollback. Nest logs the forced failure even when the test passes. Check the final Jest summary.
+
+## API example
+
+Send a POST to `/api/orders` with Content-Type `application/json`. Use a fresh UUID for each new purchase and the current product ID and price from the catalog.
+
+```json
+{
+  "checkoutKey": "8bb9253d-4027-4a46-91d3-9afd3ab2cfd4",
+  "items": [
+    { "productId": "5e492212-9969-46e6-8bb0-dc233df4c5df", "quantity": 1, "expectedUnitPriceCents": 1250 }
+  ]
+}
+```
+
+Expect HTTP 201 and a receipt. Replay the same payload for HTTP 200 and the same order ID. Changing the quantity with that key returns HTTP 409. Each new successful purchase permanently reduces inventory in the development volume.
