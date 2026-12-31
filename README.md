@@ -12,7 +12,7 @@ docker compose up --build
 
 Open [localhost:4200](http://localhost:4200). Turn on **In stock only** to hide the sold-out Canvas Tote. Add the last Oak Desk Tray and check that its button reads **Limit reached**.
 
-Add two Pocket Notebooks and open [Cart](http://localhost:4200/cart). With the seed prices, the total should be **$41.90**. Reload to check persistence, remove the tray and reduce the notebook quantity to one. Select **Continue to checkout** to review the **$8.95** total. The current flow ends at order review.
+Add two Pocket Notebooks and open [Cart](http://localhost:4200/cart). With the seed prices, the total should be **$41.90**. Reload to check persistence, remove the tray and reduce the notebook quantity to one. Select **Continue to checkout** to review the **$8.95** total. Select **Place order**. Verify the receipt, empty cart and reduced stock after returning to the catalog. This records a guest order without charging a payment method.
 
 Open [GET /api/products](http://localhost:4200/api/products) to see the six seeded products. The API returns prices in USD cents. Angular formats them as dollars and serves the photos from [the product images folder](apps/frontend/public/images/products).
 

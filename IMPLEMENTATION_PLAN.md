@@ -1,6 +1,6 @@
 # Mini e-commerce checkout
 
-**Phase 3 · Cart and checkout review**
+**Phases 4–6 · Guest purchases, reliability and submission**
 
 The first release lets a guest browse products, manage a cart, place an order, and see a receipt. A reviewer can start the app and run the tests with Docker Compose. The release includes all mandatory requirements and five bonuses.
 

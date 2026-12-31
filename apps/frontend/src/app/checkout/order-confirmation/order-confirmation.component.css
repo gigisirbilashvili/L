@@ -1,0 +1,29 @@
+section {
+  max-width: 36rem;
+  margin: auto;
+  background: #f4f3eb;
+  border-radius: 1rem;
+  padding: clamp(1rem, 4vw, 2.5rem);
+  overflow-wrap: anywhere;
+}
+
+h1 {
+  font: normal clamp(2rem, 5vw, 3rem) Georgia, serif;
+  letter-spacing: -.04em;
+  margin-bottom: 1rem;
+  color: var(--pine);
+}
+
+time { display: block; margin: .5rem 0 2rem; color: var(--muted); }
+
+div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 0;
+  border-top: 1px solid #d0d3c9;
+}
+
+.total { font-size: 1.3rem; }
+a { display: inline-block; color: var(--pine); margin-top: 1rem; font-weight: 600; }

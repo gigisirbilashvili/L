@@ -92,3 +92,16 @@ The [card tests](apps/frontend/src/app/catalog/product-card/product-card.compone
 ## Keeping this document current
 
 Review this file with every change. Update affected sections and diagrams in the same change as the code. Describe the behavior a fresh checkout provides, and keep future milestones in the [implementation plan](IMPLEMENTATION_PLAN.md).
+
+## Guest purchase
+
+```mermaid
+flowchart LR
+  Review --> CheckoutComponent --> OrdersApiService -->|POST /api/orders| OrdersController
+  OrdersController --> OrdersService --> PostgreSQL
+  OrdersService -->|Receipt| OrderConfirmationComponent
+```
+
+The [checkout](apps/frontend/src/app/checkout/checkout.component.ts) saves the exact request and UUID in the cart storage slot before sending. Pending requests lock edits and can be retried after reload. Confirmed conflicts retain lines and refresh the catalog. Success clears selections and displays the saved receipt on the review page.
+
+The [order service](apps/backend/src/orders/orders.service.ts) locks products in UUID order, checks current price and stock, calculates cents and commits order snapshots and stock deductions together. A unique checkout key supports identical retries (200), creation (201) and conflicting payloads (409). Invalid requests return 400. [Database tests](apps/backend/test/orders.spec.ts) exercise competing purchases, rollback and retries.

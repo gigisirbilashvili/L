@@ -11,7 +11,7 @@ import { CartStore } from './cart/cart.store';
     <header>
       <div class="container">
         <a class="brand" routerLink="/"><span class="mark" aria-hidden="true"></span>Lineate</a>
-        <a class="open-cart" routerLink="/cart">
+        <a class="open-cart" [routerLink]="cart.pending() ? '/checkout' : '/cart'">
           <span class="bag" aria-hidden="true"></span>
           Cart <span class="count" aria-live="polite" aria-atomic="true">{{ cart.count() }}</span>
         </a>
@@ -20,6 +20,9 @@ import { CartStore } from './cart/cart.store';
     <main class="container">
       @if (cart.temporary()) {
         <p role="alert">Browser storage is unavailable. Cart changes may be lost on reload.</p>
+      }
+      @if (cart.pending()) {
+        <p role="status">Checkout pending. <a routerLink="/checkout">Check your order</a> before editing your cart.</p>
       }
       <router-outlet />
     </main>

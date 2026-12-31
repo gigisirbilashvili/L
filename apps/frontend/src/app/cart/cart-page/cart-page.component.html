@@ -1,5 +1,14 @@
-<a [routerLink]="review ? '/cart' : '/'">← {{ review ? 'Edit cart' : 'Continue shopping' }}</a>
+@if (receipt(); as order) {
+  <app-order-confirmation [receipt]="order" />
+} @else if (cart.pending() && status() !== 'ready') {
+  <h1>Confirm your order</h1>
+  <app-checkout (confirmed)="receipt.set($event)" (rejected)="rejected($event)" />
+} @else {
+@if (!cart.pending()) {
+  <a [routerLink]="review ? '/cart' : '/'">← {{ review ? 'Edit cart' : 'Continue shopping' }}</a>
+}
 <h1>{{ review ? 'Review your order' : 'Your cart' }}</h1>
+@if (rejection()) { <p role="alert">{{ rejection() }}</p> }
 @if (!cart.count()) {
   <p role="status">Your cart is empty.</p>
   @if (review) { <a routerLink="/">Browse products</a> }
@@ -28,7 +37,10 @@
       }
       @if (!review && cart.ready()) {
         <a class="checkout" routerLink="/checkout">Continue to checkout →</a>
+      } @else if (review && cart.ready() && !rejection()) {
+        <app-checkout (confirmed)="receipt.set($event)" (rejected)="rejected($event)" />
       }
     </aside>
   </div>
+}
 }

@@ -1,0 +1,17 @@
+@let order = receipt();
+<section aria-labelledby="confirmation">
+  <h1 id="confirmation" role="status">Order confirmed</h1>
+  <p>Order #{{ order.orderId }}</p>
+  <time [attr.datetime]="order.createdAt">{{ order.createdAt | date:'medium' }}</time>
+  @for (item of order.items; track item.productId) {
+    <div>
+      <span>{{ item.productName }}<br>
+        {{ item.quantity }} × {{ item.unitPriceCents / 100 | currency:order.currency }}
+      </span>
+      <strong>{{ item.lineTotalCents / 100 | currency:order.currency }}</strong>
+    </div>
+  }
+  <div>Subtotal <span>{{ order.subtotalCents / 100 | currency:order.currency }}</span></div>
+  <div class="total">Total <strong>{{ order.totalCents / 100 | currency:order.currency }}</strong></div>
+  <a routerLink="/">Continue shopping →</a>
+</section>

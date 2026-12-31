@@ -18,4 +18,27 @@ model Product {
   stock          Int      @default(0)
   createdAt      DateTime @default(now()) @db.Timestamptz(3)
   updatedAt      DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  orderItems     OrderItem[]
+}
+
+model Order {
+  id            String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  checkoutKey   String      @unique @db.Uuid
+  createdAt     DateTime    @default(now()) @db.Timestamptz(3)
+  currency      String      @default("USD")
+  subtotalCents Int
+  totalCents    Int
+  items         OrderItem[]
+}
+
+model OrderItem {
+  orderId        String  @db.Uuid
+  productId      String  @db.Uuid
+  productName    String
+  unitPriceCents Int
+  quantity       Int
+  order          Order   @relation(fields: [orderId], references: [id])
+  product        Product @relation(fields: [productId], references: [id])
+
+  @@id([orderId, productId])
 }

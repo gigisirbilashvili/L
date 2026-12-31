@@ -12,5 +12,6 @@ import type { CatalogProduct } from '@lineate/contracts';
 export class ProductCardComponent {
   readonly product = input.required<CatalogProduct>();
   readonly quantity = input.required<number>();
+  readonly pending = input(false);
   readonly add = output<void>();
 }

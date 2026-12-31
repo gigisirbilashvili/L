@@ -125,4 +125,68 @@ describe('AppComponent', () => {
     expect(root.textContent).toContain('Review your order');
     expect(root.querySelector('aside')?.textContent).toContain('$8.95');
   });
+
+  async function checkout() {
+    const fixture = TestBed.createComponent(AppComponent);
+    const root: HTMLElement = fixture.nativeElement;
+    const http = TestBed.inject(HttpTestingController);
+    await TestBed.inject(Router).navigateByUrl('/checkout');
+    fixture.detectChanges();
+    return { fixture, root, http };
+  }
+
+  it('recovers an uncertain order across reload and renders the saved receipt once', async () => {
+    const items = [{ productId: pen.id, quantity: 2, expectedUnitPriceCents: 895 }];
+    localStorage.setItem('lineate.cart.v1', JSON.stringify(items));
+    const { fixture, root, http } = await checkout();
+    http.expectOne('/api/products').flush([pen]);
+    fixture.detectChanges();
+    const submit = root.querySelector<HTMLButtonElement>('app-checkout button')!;
+    submit.click();
+    submit.click();
+    fixture.detectChanges();
+    expect(submit.disabled).toBe(true);
+    const first = http.expectOne({ method: 'POST', url: '/api/orders' });
+    expect(first.request.body).toEqual({ checkoutKey: expect.any(String), items });
+    first.error(new ProgressEvent('error'));
+    fixture.detectChanges();
+    expect(root.textContent).toContain('Retry order');
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter(routes)],
+    });
+    const restored = await checkout();
+    restored.http.expectNone('/api/products');
+    restored.root.querySelector<HTMLButtonElement>('app-checkout button')!.click();
+    const retry = restored.http.expectOne('/api/orders');
+    expect(retry.request.body).toEqual(first.request.body);
+    retry.flush({
+      orderId: 'receipt-42', createdAt: '2026-01-01T00:00:00Z', currency: 'USD',
+      subtotalCents: 1790, totalCents: 1790,
+      items: [{ productId: pen.id, productName: 'Saved pen', quantity: 2,
+        unitPriceCents: 895, lineTotalCents: 1790 }],
+    });
+    restored.fixture.detectChanges();
+    expect(restored.root.textContent).toContain('receipt-42');
+    expect(restored.root.textContent).toContain('Saved pen');
+    expect(restored.root.textContent).toContain('$17.90');
+    expect(restored.root.querySelector('.count')?.textContent).toBe('0');
+    expect(JSON.parse(localStorage.getItem('lineate.cart.v1')!)).toEqual([]);
+  });
+
+  it('keeps the cart and requires a fresh review after a conflict', async () => {
+    const items = [{ productId: pen.id, quantity: 2, expectedUnitPriceCents: 895 }];
+    localStorage.setItem('lineate.cart.v1', JSON.stringify(items));
+    const { fixture, root, http } = await checkout();
+    http.expectOne('/api/products').flush([pen]);
+    fixture.detectChanges();
+    root.querySelector<HTMLButtonElement>('app-checkout button')!.click();
+    http.expectOne('/api/orders').flush({ code: 'CART_CHANGED' }, { status: 409, statusText: 'Conflict' });
+    http.expectOne('/api/products').flush([{ ...pen, stock: 1 }]);
+    fixture.detectChanges();
+    expect(root.textContent).toContain('Only 1 left');
+    expect(root.querySelector('app-checkout')).toBeNull();
+    expect(JSON.parse(localStorage.getItem('lineate.cart.v1')!)).toEqual(items);
+  });
 });

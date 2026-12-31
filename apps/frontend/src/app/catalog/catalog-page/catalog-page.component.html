@@ -23,7 +23,7 @@
   @case ('ready') {
     <div class="grid">
       @for (product of visibleProducts(); track product.id) {
-        <app-product-card [product]="product" [quantity]="cart.quantity(product.id)"
+        <app-product-card [product]="product" [quantity]="cart.quantity(product.id)" [pending]="cart.pending()"
           (add)="cart.add(product)" />
       } @empty {
         <p class="message" role="status">

@@ -1,35 +1,40 @@
 import { computed, Injectable, signal } from '@angular/core';
-import type { CatalogProduct } from '@lineate/contracts';
-
-interface Selection {
-  productId: string;
-  quantity: number;
-  expectedUnitPriceCents: number;
-}
+import type { CatalogProduct, CreateOrderRequest, OrderSelection } from '@lineate/contracts';
 
 const storageKey = 'lineate.cart.v1';
 
-function restore(): Selection[] {
+function restore(): { items: OrderSelection[]; checkoutKey?: string } {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
-    if (!Array.isArray(saved)) return [];
-    const products = new Map<string, Selection>();
-    for (const item of saved) {
+    const pending = !Array.isArray(saved);
+    const rows = pending ? (saved as Partial<CreateOrderRequest> | null)?.items : saved;
+    if (!Array.isArray(rows)) return { items: [] };
+    const products = new Map<string, OrderSelection>();
+    for (const item of rows) {
       const { productId, quantity, expectedUnitPriceCents } = item ?? {};
       if (typeof productId !== 'string' || !productId.trim() ||
           !Number.isSafeInteger(quantity) || quantity < 1 ||
           !Number.isSafeInteger(expectedUnitPriceCents) || expectedUnitPriceCents < 0) continue;
       products.set(productId, { productId, quantity, expectedUnitPriceCents });
     }
-    return [...products.values()];
+    const items = [...products.values()];
+    if (pending && items.length && items.length === rows.length) {
+      const key = (saved as CreateOrderRequest).checkoutKey;
+      if (typeof key === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(key)) {
+        return { items, checkoutKey: key };
+      }
+    }
+    return { items };
   } catch {
-    return [];
+    return { items: [] };
   }
 }
 
 @Injectable({ providedIn: 'root' })
 export class CartStore {
-  private readonly items = signal(restore());
+  private readonly state = signal(restore());
+  private readonly items = computed(() => this.state().items);
+  readonly pending = computed(() => !!this.state().checkoutKey);
   private readonly products = signal(new Map<string, CatalogProduct>());
   private readonly storageFailed = signal(false);
   readonly temporary = this.storageFailed.asReadonly();
@@ -87,8 +92,31 @@ export class CartStore {
     this.save(this.items().filter(line => line.productId !== id));
   }
 
-  private save(lines: Selection[]) {
-    this.items.set(lines);
+  beginCheckout(): CreateOrderRequest | undefined {
+    const { items, checkoutKey } = this.state();
+    if (checkoutKey) return { checkoutKey, items };
+    if (!this.ready()) return;
+    try {
+      const request = { checkoutKey: crypto.randomUUID(), items };
+      localStorage.setItem(storageKey, JSON.stringify(request));
+      this.state.set(request);
+      this.storageFailed.set(false);
+      return request;
+    } catch {
+      this.storageFailed.set(true);
+      return;
+    }
+  }
+
+  finishCheckout(key: string, purchased: boolean) {
+    if (this.state().checkoutKey !== key) return;
+    this.state.set({ items: purchased ? [] : this.items() });
+    this.save(this.items());
+  }
+
+  private save(lines: OrderSelection[]) {
+    if (this.pending()) return;
+    this.state.set({ items: lines });
     try {
       localStorage.setItem(storageKey, JSON.stringify(lines));
       this.storageFailed.set(false);
